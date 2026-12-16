@@ -95,12 +95,23 @@
 # 3 AI기술 활용
 
 ## 3.1 활용 계획
-- Detection Agent (Code, LLM 미사용): 명세 버전 보관·동작 단위 diff, tool 실호출 검증
-- Manufacture Agent (LLM: GLM-5.2): 바뀐 동작의 tool 이름·설명·입력 칸 설계, RAG 색인(bge-m3)
-- RAG tool 검색 (AI Pro Plus): tool 1개 = 문서 1건, 요청에 맞는 tool 상위 K 반환
-- 공용 MCP 서버: 새 tool 버전 재시작 없이 교체, agent 자기 token으로 실행
-- Inference Agent (LLM: gpt-oss-120b): 검색어 정리, tool 선택·인자 결정·답변, 정보 부족 시 되묻기
-  ㆍ채널: Workfluence 채팅(일반 사용자 계정으로 참여), REST API
+- Detection Agent (자체 개발, Code 전용·LLM 미사용)
+  ㆍ명세 sha256으로 변경 확인, 버전 보관(파일 + Git 이력), 동작 단위 diff로 변경분 산출
+  ㆍ시험 스택에서 tool 실호출 검증
+  ㆍ같은 입력에 같은 결과가 필요해 AI 미사용
+- Manufacture Agent (자체 개발, LLM: GLM-5.2)
+  ㆍ바뀐 동작의 tool 이름·설명·입력 칸·묶음 설계 (LLM), 명세→HTTP 매핑 등 기계적 부분은 코드 생성
+  ㆍ출력: tool 정의(JSON)와 tool 버전, tool 요약·예시 질의를 RAG에 색인 (bge-m3)
+- RAG tool 검색 (AI Pro Plus 연동)
+  ㆍtool 1개 = 문서 1건, bge-m3 임베딩
+  ㆍ요청 검색어로 tool 상위 K 반환
+- 공용 MCP 서버 (자체 개발)
+  ㆍtool 정의(JSON)를 받아 tool 목록 제공, 새 tool 버전은 재시작 없이 교체
+  ㆍtool 실행은 agent 자기 계정 token으로
+- Inference Agent (자체 개발, LLM: gpt-oss-120b)
+  ㆍ대화를 검색어 한 줄로 정리 (LLM)
+  ㆍ후보 tool 중 선택·인자 결정·답변 (LLM tool calling), 정보 부족 시 되묻기, 대화 이력으로 이어 가기
+  ㆍ채널: Workfluence 채팅(일반 사용자 계정으로 방에 참여, 결과는 짧게 답하고 긴 결과는 페이지로 게시), REST API
 
 ## 3.2 최적화 계획
 - 변경분 한정 생성 (Incremental Update)
