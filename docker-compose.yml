@@ -17,7 +17,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-    restart: unless-stopped
+#    restart: unless-stopped
 
   manufacture:
     image: ${MANUFACTURE_IMAGE}:${MANUFACTURE_TAG}
@@ -38,7 +38,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-    restart: unless-stopped
+#    restart: unless-stopped
 
   inference:
     image: ${INFERENCE_IMAGE}:${INFERENCE_TAG}
@@ -64,7 +64,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-    restart: unless-stopped
+#    restart: unless-stopped
 
 volumes:
   spec-store:
