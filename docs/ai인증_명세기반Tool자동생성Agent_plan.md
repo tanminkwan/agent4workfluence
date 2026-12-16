@@ -1,3 +1,5 @@
+# AI인증 과제 계획서: 명세 기반 Tool 자동 생성 Agent
+
 # 1 과제 정의
 
 ## 1.1 대상
@@ -150,52 +152,63 @@
   ㆍ내용: 쓰기 호출 상한, 위험 동작 기본 끔, 정보 부족 시 되묻고 종료, AI 작성 표시 자동 부착
   ㆍ효과: 지시 없는 쓰기와 권한 초과 차단 → 가비지 방지율 100%
 
+## 3.3 처리 흐름
+
+### (1) tool 만드는 절차 (명세 변경 시)
+
 ```mermaid
+---
+title: tool 생성 절차 (명세 변경 시)
+---
 flowchart TB
-    subgraph TOOL["tool 준비 (명세 변경 시)"]
-        direction TB
-        S1["① 변경 식별 요청<br/>(사람 / workflow 도구)"]
-        S2["② 명세 sha256 확인·버전 보관·동작 단위 diff<br/>(Detection Agent, Code)"]
-        S3{"seed가 새 명세에 맞는가"}
-        S3a["seed 재사용<br/>(Code)"]
-        S3b["③ tool 이름·설명·입력 칸 설계<br/>(Manufacture Agent, LLM GLM-5.2)"]
-        S4["④ 스키마 검사·시험 스택 실호출 검증<br/>(Code)"]
-        S5{"삭제·권한 변경·위험 동작?"}
-        S5a["⑤ 보류 후 승인<br/>(사람)"]
-        S6["⑥ tool 버전 배포<br/>(Manufacture Agent, Code)"]
-        S6r["⑥ tool 단위 RAG 색인<br/>(AI Pro Plus, bge-m3)"]
-        S7["⑦ 새 tool 목록 수신, 재시작 없이 교체<br/>(공용 MCP 서버)"]
-        S1 --> S2 --> S3
-        S3 -- 예 --> S3a --> S4
-        S3 -- 아니오 --> S3b --> S4
-        S4 --> S5
-        S5 -- 예 --> S5a --> S6
-        S5 -- 아니오 --> S6
-        S6 --> S6r
-        S6 --> S7
-    end
-
-    subgraph REQ["요청 수행 (요청마다)"]
-        direction TB
-        R1["요청 수신<br/>(채팅 / REST)"]
-        R2["⑧ 대화를 검색어 한 줄로 정리<br/>(Inference Agent, LLM gpt-oss-120b)"]
-        R3["⑧ tool 상위 K 검색<br/>(AI Pro Plus, bge-m3)"]
-        R4{"⑨ 정보가 충분한가<br/>(Inference Agent, LLM)"}
-        R4a["tool 없이 되묻기<br/>(Inference Agent, LLM)"]
-        R5["⑨ tool 선택·인자 결정<br/>(Inference Agent, LLM tool calling)"]
-        R6["쓰기 허용·상한 확인, AI 작성 표시 부착<br/>(Code)"]
-        R7["tool 실행 (agent 자기 token)<br/>(공용 MCP 서버, Code)"]
-        R8["결과 답변<br/>(Inference Agent, LLM)"]
-        R1 --> R2 --> R3 --> R4
-        R4 -- 아니오 --> R4a
-        R4 -- 예 --> R5 --> R6 --> R7 --> R8
-    end
-
-    S6r -. 색인된 tool .-> R3
-    S7 -. tool 정의 .-> R7
+    S1["① 변경 식별 요청<br/>(사람 / workflow 도구)"]
+    S2["② 명세 sha256 확인·버전 보관·동작 단위 diff<br/>(Detection Agent, Code)"]
+    S3{"seed가 새 명세에 맞는가"}
+    S3a["seed 재사용<br/>(Code)"]
+    S3b["③ tool 이름·설명·입력 칸 설계<br/>(Manufacture Agent, LLM GLM-5.2)"]
+    S4["④ 스키마 검사·시험 스택 실호출 검증<br/>(Code)"]
+    S5{"삭제·권한 변경·위험 동작?"}
+    S5a["⑤ 보류 후 승인<br/>(사람)"]
+    S6["⑥ tool 버전 배포<br/>(Manufacture Agent, Code)"]
+    S6r["⑥ tool 단위 RAG 색인<br/>(AI Pro Plus, bge-m3)"]
+    S7["⑦ 새 tool 목록 수신, 재시작 없이 교체<br/>(공용 MCP 서버)"]
+    S1 --> S2 --> S3
+    S3 -- 예 --> S3a --> S4
+    S3 -- 아니오 --> S3b --> S4
+    S4 --> S5
+    S5 -- 예 --> S5a --> S6
+    S5 -- 아니오 --> S6
+    S6 --> S6r
+    S6 --> S7
 
     classDef ai fill:#cfe2ff,stroke:#1f5fbf,color:#0b2a5b
     classDef rag fill:#ffd6e7,stroke:#c2185b,color:#5b0b2a
-    class S3b,R2,R4,R4a,R5,R8 ai
-    class S6r,R3 rag
+    class S3b ai
+    class S6r rag
+```
+
+### (2) tool 사용하는 절차 (요청마다)
+
+```mermaid
+---
+title: tool 사용 절차 (요청마다)
+---
+flowchart TB
+    R1["요청 수신<br/>(채팅 / REST)"]
+    R2["⑧ 대화를 검색어 한 줄로 정리<br/>(Inference Agent, LLM gpt-oss-120b)"]
+    R3["⑧ tool 상위 K 검색<br/>(AI Pro Plus, bge-m3, 절차 (1)에서 색인된 tool)"]
+    R4{"⑨ 정보가 충분한가<br/>(Inference Agent, LLM)"}
+    R4a["tool 없이 되묻기<br/>(Inference Agent, LLM)"]
+    R5["⑨ tool 선택·인자 결정<br/>(Inference Agent, LLM tool calling)"]
+    R6["쓰기 허용·상한 확인, AI 작성 표시 부착<br/>(Code)"]
+    R7["tool 실행 (agent 자기 token)<br/>(공용 MCP 서버, Code, 절차 (1)에서 교체된 tool 정의)"]
+    R8["결과 답변<br/>(Inference Agent, LLM)"]
+    R1 --> R2 --> R3 --> R4
+    R4 -- 아니오 --> R4a
+    R4 -- 예 --> R5 --> R6 --> R7 --> R8
+
+    classDef ai fill:#cfe2ff,stroke:#1f5fbf,color:#0b2a5b
+    classDef rag fill:#ffd6e7,stroke:#c2185b,color:#5b0b2a
+    class R2,R4,R4a,R5,R8 ai
+    class R3 rag
 ```
